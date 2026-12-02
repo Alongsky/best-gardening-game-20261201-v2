@@ -5,15 +5,19 @@
 // It runs twice and writes the same bytes both times: the copy is a plain
 // recursive copy and the dossier is deterministic.
 
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildDossier } from './vendor/makefun-game.ts';
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 const root = new URL('.', import.meta.url).pathname;
 
-rmSync(outDir, { recursive: true, force: true });
+// The output directory itself is a mount the grader owns: never remove it,
+// only empty what is inside it (removing it fails with EACCES, exit 1).
 mkdirSync(outDir, { recursive: true });
+for (const entry of readdirSync(outDir)) {
+  rmSync(join(outDir, entry), { recursive: true, force: true });
+}
 
 for (const dir of ['game', 'screenshots']) {
   const src = join(root, dir);
